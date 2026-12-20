@@ -10,6 +10,7 @@ mod binary;
 mod decryptor;
 mod downloader;
 mod mitake;
+mod models;
 mod parsers;
 mod rijndael;
 mod state;
@@ -37,12 +38,16 @@ const PROBE_SPAN: i32 = 10000;
 
 /// Options of the command line: short name, long name, whether an argument
 /// follows.
-const OPTIONS: [(Option<char>, &str, bool); 12] = [
+const OPTIONS: [(Option<char>, &str, bool); 16] = [
     (Some('l'), "list", false),
     (None, "aba", false),
     (None, "abi", false),
     (None, "mitake-android", false),
     (None, "mitake-ios", false),
+    (None, "model-manifest", true),
+    (None, "model-domain", true),
+    (None, "model-base", true),
+    (None, "forms", true),
     (Some('m'), "mdvr", true),
     (Some('o'), "output", true),
     (Some('v'), "verbose", false),
@@ -70,6 +75,10 @@ struct Settings {
     mitake_ios: bool,
     mdvr: Option<i32>,
     output: Option<String>,
+    manifest: Option<String>,
+    model_domain: Option<String>,
+    model_base: Option<String>,
+    forms: Option<String>,
 }
 
 /// Parses the command line as getopt_long does: short options grouped or with
@@ -142,6 +151,10 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
                 "mitake-android" => s.mitake_android = true,
                 "mitake-ios" => s.mitake_ios = true,
                 "mdvr" => s.mdvr = Some(parse_mdvr(arg.as_deref().unwrap_or(""))?),
+                "model-base" => s.model_base = arg,
+                "model-domain" => s.model_domain = arg,
+                "model-manifest" => s.manifest = arg,
+                "forms" => s.forms = arg,
                 "output" => s.output = arg,
                 "verbose" => ui::set_verbosity(2),
                 "quiet" | "silent" => ui::set_verbosity(0),
@@ -151,6 +164,16 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
         }
     }
 
+    if s.manifest.is_some()
+        || s.forms.is_some()
+        || s.model_base.is_some()
+        || s.model_domain.is_some()
+    {
+        if s.forms.is_none() || s.list || s.aba || s.abi || s.mdvr.is_some() || s.mitake_ios {
+            return Err("the model options need --forms and are for Android models only".into());
+        }
+        s.mitake_android = true;
+    }
     // listing downloads nothing
     if s.list {
         let source = s.aba || s.abi || s.mitake_android || s.mitake_ios;
@@ -202,6 +225,13 @@ Options:
       --abi              download the asset bundle packs for iOS (ABI)
       --mitake-android   download the Mitake asset bundles for Android
       --mitake-ios       download the Mitake asset bundles for iOS
+      --forms=FILE       download the listed Android model forms, normal and
+                         shiny, with their dependencies (one #NUMBER form FORM
+                         per line), from the current model domain
+      --model-manifest=M with --forms, another root .bin URL (HTTPS) or a local
+                         manifest path
+      --model-base=URL   public HTTPS Android directory for a local manifest
+      --model-domain=URL another model domain; /Android is appended
   -m, --mdvr=N           master data version of the packs to download (default:
                          the latest one on the CDN)
   -o, --output=OUTPUT    write under the OUTPUT directory
@@ -296,7 +326,17 @@ fn main() -> ExitCode {
     for (_, platform) in mitake.into_iter().filter(|(wanted, _)| *wanted) {
         let source = platform.mitake_source();
         ui::begin(source, 0);
-        ok &= ui::finish(source, download_mitake(platform));
+        let result = match &settings.forms {
+            Some(forms) => models::download(
+                settings.manifest.as_deref(),
+                forms,
+                settings.model_base.as_deref(),
+                settings.model_domain.as_deref(),
+                platform,
+            ),
+            _ => download_mitake(platform),
+        };
+        ok &= ui::finish(source, result);
     }
     if ok {
         ExitCode::SUCCESS
@@ -533,6 +573,23 @@ mod tests {
 
     fn parse(args: &[&str]) -> Result<Command, String> {
         parse_args(&args.iter().map(ToString::to_string).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn model_checklist_is_android_only() {
+        let args = [
+            "--model-manifest",
+            "Adapter.bin",
+            "--forms",
+            "checklist.txt",
+        ];
+        assert_eq!(sources(&args), (false, false, true, false));
+        for extra in ["--list", "--aba", "--abi", "--mdvr=1", "--mitake-ios"] {
+            assert!(parse(&[&args[..], &[extra]].concat()).is_err());
+        }
+        assert!(parse(&args[..2]).is_err());
+        assert_eq!(sources(&args[2..]), (false, false, true, false));
+        assert!(parse(&["--model-base", "https://example.com"]).is_err());
     }
 
     fn settings(args: &[&str]) -> Settings {

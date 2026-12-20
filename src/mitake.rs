@@ -83,6 +83,7 @@ impl RecordedHash {
 pub struct AbRecord {
     pub project_name: Option<String>,
     pub asset_bundle_name: Option<String>,
+    pub all_dependencies: Vec<String>,
     pub crypto_algorithm: CryptoAlgorithm,
     pub offset_in_bytes: i32,
     pub hash: RecordedHash,
@@ -93,11 +94,11 @@ pub struct AbRecord {
 
 impl AbRecord {
     /// Returns the project of the bundle.
-    fn project(&self) -> &str {
+    pub fn project(&self) -> &str {
         self.project_name.as_deref().unwrap_or("")
     }
     /// Returns the name of the bundle.
-    fn bundle(&self) -> &str {
+    pub fn bundle(&self) -> &str {
         self.asset_bundle_name.as_deref().unwrap_or("")
     }
 

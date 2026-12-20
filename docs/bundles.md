@@ -50,6 +50,14 @@ Root: `https://d2gf339i9nrwgc.cloudfront.net`
 
 `<platform>` is `Android` or `iOS`.
 
+This root stops before the numbered projects of the newer releases (such as
+the Legends: Z-A forms). Those are below the model domain:
+
+Root: `https://twinnrhhblenxjgd.pokemon-home.com/a8e6c70a8481c303bbc238dd83dcd1c7`
+* Root manifest: `<platform>/Adapter.bin`, listing the project manifests
+  `projects/<NN>` in project `Adapter`
+* Asset bundle: `<platform>/<projectName>/<assetBundleName>`
+
 ## Pack list
 * 32-bit little-endian integer values
 * Strings are .NET strings: a 7-bit encoded length (7 bits per byte, least significant first, the high bit telling that another byte follows), followed by as many bytes of UTF-8

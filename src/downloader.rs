@@ -12,6 +12,10 @@ use std::time::Duration;
 pub const ABAP_API: &str = "https://resource.pokemon-home.com";
 /// Root of the Mitake asset bundles.
 pub const MITAKE_API: &str = "https://d2gf339i9nrwgc.cloudfront.net";
+/// Model domain of the newer Mitake releases: the platform directory below it
+/// holds the Adapter.bin root manifest and the numbered projects.
+pub const MODEL_API: &str =
+    "https://twinnrhhblenxjgd.pokemon-home.com/a8e6c70a8481c303bbc238dd83dcd1c7";
 
 /// Tries after the first one when a request fails for a temporary reason.
 const RETRIES: u32 = 2;

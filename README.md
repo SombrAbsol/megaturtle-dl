@@ -82,3 +82,38 @@ Launch the tool, then open the `bundles/android/` or `bundles/ios/` directory, o
 megaturtle-dl is free software. You can redistribute it and/or modify it under the [terms of the Expat License](/LICENSE) as published by the Massachusetts Institute of Technology.
 
 This software is also derived from third-party code and uses third-party libraries, which remain subject to their respective original licenses. See [THIRD_PARTY_NOTICES.md](/THIRD_PARTY_NOTICES.md) for details.
+
+### Android model checklists
+
+Use a checklist with one entry per line such as `#26 form 51`. Each entry
+selects the normal and rare variant ending in `_00` and `_00_rare`,
+including their dependencies. The downloader reads the `Adapter.bin` root
+manifest of the current model domain, follows the project manifests it
+lists and fetches the bundles, with no other files needed.
+
+```sh
+megaturtle-dl --forms checklist.txt -o za
+```
+
+To use another release, pass its root with `--model-manifest`: an HTTPS
+`.bin` URL, a local compressed manifest, or a local JSON export with an
+`_records` array. Local files resolve relative to the manifest directory,
+using either raw project paths or unpacked files with a .unity3d suffix.
+For an exported project list, add `--model-base "$ANDROID_DIRECTORY"` to
+fetch the listed bundles from a public HTTPS platform directory instead.
+To use another model domain, pass it with `--model-domain`; the
+downloader appends the platform directory.
+
+```sh
+megaturtle-dl --model-manifest projects.json \
+  --model-domain "https://cdn.example/<deployment-id>/" \
+  --forms checklist.txt -o za
+```
+
+The shared `mtshaders` bundle is allowed to update independently of the
+cached project record. The downloaded data is still required to be a valid
+UnityFS bundle.
+
+Use the same output folder to resume. The downloader checks the saved
+record and file size. Missing forms or dependencies produce a nonzero
+exit status. Existing full-download flags still use the legacy root.
